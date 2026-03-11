@@ -114,7 +114,7 @@ export class OrionWriter {
       const tag = TYPE_TO_TAG[block.type] || "p";
       const el = document.createElement(tag);
       el.className = "ow-editable";
-      el.contentEditable = "true";
+      el.setAttribute("contenteditable", "true");
       el.innerHTML = block.content || "";
       el.dataset.placeholder = block.type === "paragraph" ? "Type something..." : "";
       el.addEventListener("input", () => this.onBlockInput(block.id));
@@ -155,7 +155,7 @@ export class OrionWriter {
     const headerRow = document.createElement("tr");
     for (let c = 0; c < data.headers.length; c++) {
       const th = document.createElement("th");
-      th.contentEditable = "true";
+      th.setAttribute("contenteditable", "true");
       th.innerHTML = data.headers[c] || "";
       th.addEventListener("input", () => {
         const td = this.getBlockData(block.id) as TableData;
@@ -173,7 +173,7 @@ export class OrionWriter {
       const tr = document.createElement("tr");
       for (let c = 0; c < data.headers.length; c++) {
         const td = document.createElement("td");
-        td.contentEditable = "true";
+        td.setAttribute("contenteditable", "true");
         td.innerHTML = data.rows[r]?.[c] || "";
         td.addEventListener("input", () => {
           const tableData = this.getBlockData(block.id) as TableData;
