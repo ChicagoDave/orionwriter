@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OrionWriter Demo</title>
+  <link rel="stylesheet" href="../dist/orionwriter.css">
+  <style>
+    body {
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 0 20px;
+      font-family: system-ui, sans-serif;
+      color: #1a1a1a;
+    }
+    h1 { margin-bottom: 8px; }
+    .subtitle { color: #666; margin-bottom: 24px; }
+    .actions { margin: 16px 0; display: flex; gap: 8px; }
+    .actions button {
+      padding: 8px 16px;
+      font-size: 14px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .actions button:hover { background: #f0f0f0; }
+    #output {
+      margin-top: 16px;
+      padding: 12px;
+      background: #f8f8f8;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>OrionWriter</h1>
+  <p class="subtitle">A lightweight, zero-dependency block editor</p>
+
+  <div id="editor"></div>
+
+  <div class="actions">
+    <button id="get-html">Get HTML</button>
+    <button id="set-sample">Load Sample Content</button>
+    <button id="clear">Clear</button>
+  </div>
+
+  <pre id="output"></pre>
+
+  <script src="../dist/orionwriter.js"></script>
+  <script>
+    const sampleContent = `
+      <h1>Welcome to OrionWriter</h1>
+      <p>This is a <strong>block-based editor</strong> with <em>inline formatting</em> and <s>strikethrough</s> support.</p>
+      <h2>Features</h2>
+      <p>OrionWriter treats every article as a sequence of blocks — paragraphs, headings, lists, tables, and images.</p>
+      <ul>
+        <li>Bold, italic, and strikethrough</li>
+        <li>Multiple heading levels</li>
+        <li>Ordered and unordered lists</li>
+      </ul>
+      <h3>Tables</h3>
+      <table>
+        <caption>Feature Comparison</caption>
+        <thead><tr><th>Feature</th><th>OrionWriter</th><th>Others</th></tr></thead>
+        <tbody>
+          <tr><td>Zero dependencies</td><td>Yes</td><td>No</td></tr>
+          <tr><td>Block-based</td><td>Yes</td><td>Varies</td></tr>
+          <tr><td>Lightweight</td><td>Yes</td><td>Rarely</td></tr>
+        </tbody>
+      </table>
+      <h3>Images</h3>
+      <figure class="img-center"><img src="https://placehold.co/600x300" alt="Sample image"></figure>
+      <p>Images can be aligned left, center, or right with text wrapping.</p>
+    `.trim();
+
+    const writer = new OrionWriter(document.getElementById('editor'), {
+      content: sampleContent,
+      onChange: (html) => {
+        console.log('Content changed:', html.length, 'chars');
+      },
+    });
+
+    document.getElementById('get-html').addEventListener('click', () => {
+      const output = document.getElementById('output');
+      output.textContent = writer.getHTML();
+      output.style.display = 'block';
+    });
+
+    document.getElementById('set-sample').addEventListener('click', () => {
+      writer.setHTML(sampleContent);
+    });
+
+    document.getElementById('clear').addEventListener('click', () => {
+      writer.setHTML('');
+      document.getElementById('output').style.display = 'none';
+    });
+  </script>
+</body>
+</html>

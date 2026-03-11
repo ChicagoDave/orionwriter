@@ -1,0 +1,30 @@
+{
+  "name": "orionwriter",
+  "version": "0.1.0",
+  "description": "A lightweight, zero-dependency block editor for the web",
+  "type": "module",
+  "main": "dist/orionwriter.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/orionwriter.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./style.css": "./dist/orionwriter.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "vitest run",
+    "dev": "node build.mjs --watch"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0",
+    "jsdom": "^25.0.0"
+  },
+  "license": "MIT"
+}

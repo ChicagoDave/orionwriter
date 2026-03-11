@@ -1,0 +1,355 @@
+/* ─── OrionWriter ───────────────────────────────────────────────── */
+
+.ow-root {
+  font-family: system-ui, -apple-system, sans-serif;
+  color: #1a1a1a;
+  line-height: 1.6;
+}
+
+/* ─── Toolbar ──────────────────────────────────────────────────── */
+
+.ow-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid #ddd;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  background: #fafafa;
+}
+
+.ow-tb-select {
+  padding: 4px 8px;
+  font-size: 13px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.ow-tb-sep {
+  width: 1px;
+  height: 20px;
+  background: #ddd;
+  margin: 0 4px;
+}
+
+.ow-tb-btn {
+  padding: 4px 10px;
+  font-size: 13px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+  color: #333;
+}
+
+.ow-tb-btn:hover {
+  background: #e8e8e8;
+}
+
+.ow-tb-active {
+  background: #d0d0d0;
+  border-color: #bbb;
+}
+
+.ow-tb-bold { font-weight: 700; }
+.ow-tb-italic { font-style: italic; }
+.ow-tb-strike { text-decoration: line-through; }
+
+/* ─── Editor container ─────────────────────────────────────────── */
+
+.ow-editor {
+  border: 1px solid #ddd;
+  border-radius: 0 0 6px 6px;
+  min-height: 200px;
+  padding: 16px 20px;
+  background: #fff;
+}
+
+/* ─── Blocks ───────────────────────────────────────────────────── */
+
+.ow-block {
+  position: relative;
+}
+
+.ow-editable {
+  outline: none;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  padding: 2px 4px;
+  margin: 0;
+  transition: border-color 0.15s;
+}
+
+.ow-editable:focus {
+  border-color: #c4d7f2;
+}
+
+/* Placeholder for empty paragraphs */
+.ow-block-paragraph .ow-editable:empty::before {
+  content: attr(data-placeholder);
+  color: #aaa;
+  pointer-events: none;
+}
+
+/* Heading styles */
+.ow-block-h1 .ow-editable { font-size: 2em; font-weight: 700; margin: 0.5em 0 0.3em; }
+.ow-block-h2 .ow-editable { font-size: 1.5em; font-weight: 700; margin: 0.5em 0 0.3em; }
+.ow-block-h3 .ow-editable { font-size: 1.25em; font-weight: 600; margin: 0.4em 0 0.2em; }
+.ow-block-h4 .ow-editable { font-size: 1.1em; font-weight: 600; margin: 0.4em 0 0.2em; }
+
+/* Paragraph */
+.ow-block-paragraph .ow-editable { margin: 0.3em 0; }
+
+/* List items */
+.ow-block-ol-item .ow-editable,
+.ow-block-ul-item .ow-editable {
+  margin: 0.1em 0;
+  padding-left: 8px;
+}
+
+.ow-block-ol-item { counter-increment: ow-ol; padding-left: 28px; }
+.ow-block-ul-item { padding-left: 28px; }
+
+.ow-block-ol-item::before {
+  content: counter(ow-ol) ".";
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  color: #666;
+  font-size: 0.9em;
+}
+
+.ow-block-ul-item::before {
+  content: "•";
+  position: absolute;
+  left: 10px;
+  top: 2px;
+  color: #666;
+  font-size: 1.1em;
+}
+
+/* Reset counter when a non-ol block appears */
+.ow-block:not(.ow-block-ol-item) { counter-reset: ow-ol; }
+
+/* ─── Table ────────────────────────────────────────────────────── */
+
+.ow-table-wrap {
+  margin: 12px 0;
+}
+
+.ow-table-title {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid #ddd;
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  background: #f8f8f8;
+  box-sizing: border-box;
+}
+
+.ow-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.ow-table th,
+.ow-table td {
+  border: 1px solid #ddd;
+  padding: 6px 10px;
+  text-align: left;
+  outline: none;
+}
+
+.ow-table th {
+  background: #f0f0f0;
+  font-weight: 600;
+}
+
+.ow-table tbody tr:nth-child(even) {
+  background: #fafafa;
+}
+
+.ow-table th:focus,
+.ow-table td:focus {
+  box-shadow: inset 0 0 0 2px #c4d7f2;
+}
+
+.ow-table-add-row,
+.ow-table-add-col {
+  margin: 4px 4px 0 0;
+  padding: 4px 10px;
+  font-size: 12px;
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  background: #fafafa;
+  cursor: pointer;
+  color: #555;
+}
+
+.ow-table-add-row:hover,
+.ow-table-add-col:hover {
+  background: #eee;
+}
+
+/* ─── Image ────────────────────────────────────────────────────── */
+
+.ow-image-wrap {
+  margin: 12px 0;
+  padding: 8px;
+  border: 1px dashed #ddd;
+  border-radius: 4px;
+}
+
+.ow-image-preview {
+  max-width: 100%;
+  max-height: 300px;
+  display: block;
+  margin: 0 auto 8px;
+  border-radius: 4px;
+}
+
+.ow-img-left .ow-image-preview { margin: 0 12px 8px 0; float: left; max-width: 50%; }
+.ow-img-right .ow-image-preview { margin: 0 0 8px 12px; float: right; max-width: 50%; }
+.ow-img-center .ow-image-preview { margin: 0 auto 8px; }
+
+.ow-image-controls {
+  clear: both;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.ow-image-src,
+.ow-image-alt {
+  flex: 1;
+  min-width: 150px;
+  padding: 4px 8px;
+  font-size: 13px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.ow-image-align {
+  display: flex;
+  gap: 2px;
+}
+
+.ow-align-btn {
+  padding: 4px 8px;
+  font-size: 12px;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.ow-align-btn:hover { background: #f0f0f0; }
+.ow-align-active { background: #d0d0d0; border-color: #999; }
+
+/* ─── Inserter ─────────────────────────────────────────────────── */
+
+.ow-inserter {
+  position: relative;
+  height: 0;
+  display: flex;
+  justify-content: center;
+  z-index: 5;
+}
+
+.ow-inserter-btn {
+  position: relative;
+  top: -12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid #ddd;
+  background: #fff;
+  color: #999;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.ow-inserter:hover .ow-inserter-btn,
+.ow-inserter-btn:focus {
+  opacity: 1;
+}
+
+.ow-inserter-btn:hover {
+  border-color: #999;
+  color: #333;
+  background: #f8f8f8;
+}
+
+.ow-inserter-menu {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  padding: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  width: 280px;
+  z-index: 10;
+}
+
+.ow-inserter-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: calc(50% - 2px);
+  padding: 6px 8px;
+  font-size: 13px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  color: #333;
+}
+
+.ow-inserter-menu-item:hover {
+  background: #f0f0f0;
+}
+
+.ow-inserter-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 4px;
+  background: #f0f0f0;
+  color: #666;
+  flex-shrink: 0;
+}
+
+/* ─── Public page rendering (post-content scope) ───────────────── */
+
+.post-content figure.img-left { float: left; margin: 0 1.5em 1em 0; max-width: 50%; }
+.post-content figure.img-right { float: right; margin: 0 0 1em 1.5em; max-width: 50%; }
+.post-content figure.img-center { display: block; margin: 1em auto; text-align: center; }
+.post-content figure img { max-width: 100%; height: auto; border-radius: 4px; }
+
+.post-content table { width: 100%; border-collapse: collapse; margin: 1em 0; }
+.post-content th, .post-content td { border: 1px solid #ddd; padding: 8px 12px; text-align: left; }
+.post-content th { background: #f0f0f0; font-weight: 600; }
+.post-content tbody tr:nth-child(even) { background: #fafafa; }
+.post-content caption { font-weight: 600; margin-bottom: 8px; text-align: left; }
