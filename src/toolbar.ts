@@ -8,6 +8,10 @@ import type { BlockType } from "./model.js";
 export interface ToolbarOptions {
   onFormat: (command: string) => void;
   onBlockType: (type: BlockType) => void;
+  onFont: (fontFamily: string) => void;
+  onInsertTable: () => void;
+  onToggleMarkdown: () => void;
+  onUndo: () => void;
 }
 
 const INLINE_BUTTONS = [
@@ -22,17 +26,36 @@ const BLOCK_TYPES: { label: string; type: BlockType }[] = [
   { label: "Heading 2", type: "h2" },
   { label: "Heading 3", type: "h3" },
   { label: "Heading 4", type: "h4" },
+  { label: "Ordered List", type: "ol-item" },
+  { label: "Bulleted List", type: "ul-item" },
 ];
 
 export class Toolbar {
   private el: HTMLDivElement;
   private options: ToolbarOptions;
   private select: HTMLSelectElement;
+  private mdBtn: HTMLButtonElement;
 
   constructor(container: HTMLElement, options: ToolbarOptions) {
     this.options = options;
     this.el = document.createElement("div");
     this.el.className = "ow-toolbar";
+
+    // Undo button
+    const undoBtn = document.createElement("button");
+    undoBtn.type = "button";
+    undoBtn.className = "ow-tb-btn ow-tb-undo";
+    undoBtn.textContent = "\u21A9 Undo";
+    undoBtn.title = "Undo to last save";
+    undoBtn.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      this.options.onUndo();
+    });
+    this.el.appendChild(undoBtn);
+
+    const sepUndo = document.createElement("span");
+    sepUndo.className = "ow-tb-sep";
+    this.el.appendChild(sepUndo);
 
     // Block type selector
     this.select = document.createElement("select");
@@ -68,6 +91,63 @@ export class Toolbar {
       this.el.appendChild(button);
     }
 
+    // Separator
+    const sep2 = document.createElement("span");
+    sep2.className = "ow-tb-sep";
+    this.el.appendChild(sep2);
+
+    // Font selector
+    const fontSelect = document.createElement("select");
+    fontSelect.className = "ow-tb-select ow-tb-font";
+    fontSelect.title = "Font family";
+    for (const f of [
+      { label: "Sans-serif", value: "system-ui, -apple-system, sans-serif" },
+      { label: "Serif", value: "Georgia, Times New Roman, serif" },
+    ]) {
+      const opt = document.createElement("option");
+      opt.value = f.value;
+      opt.textContent = f.label;
+      fontSelect.appendChild(opt);
+    }
+    fontSelect.addEventListener("change", () => {
+      this.options.onFont(fontSelect.value);
+    });
+    this.el.appendChild(fontSelect);
+
+    // Separator
+    const sep3 = document.createElement("span");
+    sep3.className = "ow-tb-sep";
+    this.el.appendChild(sep3);
+
+    // Table insert button
+    const tableBtn = document.createElement("button");
+    tableBtn.type = "button";
+    tableBtn.className = "ow-tb-btn ow-tb-table";
+    tableBtn.textContent = "\u229E Table";
+    tableBtn.title = "Insert table";
+    tableBtn.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      this.options.onInsertTable();
+    });
+    this.el.appendChild(tableBtn);
+
+    // Separator
+    const sep4 = document.createElement("span");
+    sep4.className = "ow-tb-sep";
+    this.el.appendChild(sep4);
+
+    // Markdown toggle button
+    this.mdBtn = document.createElement("button");
+    this.mdBtn.type = "button";
+    this.mdBtn.className = "ow-tb-btn ow-tb-md";
+    this.mdBtn.textContent = "MD";
+    this.mdBtn.title = "Toggle Markdown view";
+    this.mdBtn.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      this.options.onToggleMarkdown();
+    });
+    this.el.appendChild(this.mdBtn);
+
     container.appendChild(this.el);
   }
 
@@ -86,6 +166,10 @@ export class Toolbar {
         el.classList.toggle("ow-tb-active", active);
       }
     }
+  }
+
+  setMarkdownMode(active: boolean): void {
+    this.mdBtn.classList.toggle("ow-tb-active", active);
   }
 
   get element(): HTMLDivElement {

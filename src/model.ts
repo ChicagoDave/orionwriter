@@ -26,6 +26,8 @@ export interface TableData {
   headers: string[];
   rows: string[][];
   title?: string;
+  /** Cell background colors, keyed as "row,col" */
+  cellStyles?: Record<string, string>;
 }
 
 export interface ImageData {
@@ -157,16 +159,25 @@ function parseTableElement(el: HTMLElement): Block {
     }
   }
 
+  const cellStyles: Record<string, string> = {};
   const tbody = el.querySelector("tbody") || el;
   const trs = tbody.querySelectorAll(":scope > tr");
+  let rowIdx = 0;
   for (const tr of Array.from(trs)) {
     // Skip header rows in tbody
     if (tr.closest("thead")) continue;
     const row: string[] = [];
+    let colIdx = 0;
     for (const cell of Array.from(tr.querySelectorAll("td, th"))) {
       row.push((cell as HTMLElement).innerHTML);
+      const bg = (cell as HTMLElement).style.backgroundColor;
+      if (bg) cellStyles[`${rowIdx},${colIdx}`] = bg;
+      colIdx++;
     }
-    if (row.length > 0) rows.push(row);
+    if (row.length > 0) {
+      rows.push(row);
+      rowIdx++;
+    }
   }
 
   // If no thead but first row has th elements, treat as header
@@ -185,6 +196,7 @@ function parseTableElement(el: HTMLElement): Block {
 
   const data: TableData = { headers, rows };
   if (title) data.title = title;
+  if (Object.keys(cellStyles).length > 0) data.cellStyles = cellStyles;
 
   return { id: generateId(), type: "table", content: "", data };
 }
@@ -270,10 +282,13 @@ function renderTable(data: TableData): string {
   }
   if (data.rows.length > 0) {
     html += "<tbody>";
-    for (const row of data.rows) {
+    for (let r = 0; r < data.rows.length; r++) {
       html += "<tr>";
-      for (const cell of row) {
-        html += `<td>${cell}</td>`;
+      for (let c = 0; c < data.rows[r].length; c++) {
+        const bg = data.cellStyles?.[`${r},${c}`];
+        html += bg
+          ? `<td style="background-color:${escapeAttr(bg)}">${data.rows[r][c]}</td>`
+          : `<td>${data.rows[r][c]}</td>`;
       }
       html += "</tr>";
     }
@@ -293,8 +308,222 @@ function escapeAttr(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+// ─── Render Document → Markdown ──────────────────────────────────────
+
+export function renderMarkdown(doc: Document): string {
+  const parts: string[] = [];
+  let i = 0;
+
+  while (i < doc.blocks.length) {
+    const block = doc.blocks[i];
+
+    // Headings
+    if (block.type === "h1" || block.type === "h2" || block.type === "h3" || block.type === "h4") {
+      const level = parseInt(block.type[1]);
+      parts.push(`${"#".repeat(level)} ${htmlToMarkdownInline(block.content)}`);
+      parts.push("");
+      i++;
+      continue;
+    }
+
+    // Paragraph
+    if (block.type === "paragraph") {
+      parts.push(htmlToMarkdownInline(block.content));
+      parts.push("");
+      i++;
+      continue;
+    }
+
+    // Ordered list — group consecutive items
+    if (block.type === "ol-item") {
+      let num = 1;
+      while (i < doc.blocks.length && doc.blocks[i].type === "ol-item") {
+        parts.push(`${num}. ${htmlToMarkdownInline(doc.blocks[i].content)}`);
+        num++;
+        i++;
+      }
+      parts.push("");
+      continue;
+    }
+
+    // Unordered list — group consecutive items
+    if (block.type === "ul-item") {
+      while (i < doc.blocks.length && doc.blocks[i].type === "ul-item") {
+        parts.push(`- ${htmlToMarkdownInline(doc.blocks[i].content)}`);
+        i++;
+      }
+      parts.push("");
+      continue;
+    }
+
+    // Table
+    if (block.type === "table" && block.data) {
+      parts.push(renderMarkdownTable(block.data as TableData));
+      parts.push("");
+      i++;
+      continue;
+    }
+
+    // Image
+    if (block.type === "image" && block.data) {
+      const d = block.data as ImageData;
+      parts.push(`![${d.alt}](${d.src})`);
+      parts.push("");
+      i++;
+      continue;
+    }
+
+    i++;
+  }
+
+  return parts.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function htmlToMarkdownInline(html: string): string {
+  let md = html;
+  md = md.replace(/<(strong|b)>([\s\S]*?)<\/\1>/gi, "**$2**");
+  md = md.replace(/<(em|i)>([\s\S]*?)<\/\1>/gi, "*$2*");
+  md = md.replace(/<(s|del|strike)>([\s\S]*?)<\/\1>/gi, "~~$2~~");
+  md = md.replace(/<font[^>]*>([\s\S]*?)<\/font>/gi, "$1");
+  md = md.replace(/<br\s*\/?>/gi, "  \n");
+  md = md.replace(/<[^>]+>/g, "");
+  md = md.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
+  return md;
+}
+
+function renderMarkdownTable(data: TableData): string {
+  const lines: string[] = [];
+
+  if (data.title) {
+    lines.push(`**${htmlToMarkdownInline(data.title)}**`);
+    lines.push("");
+  }
+
+  const headers = data.headers.map(h => htmlToMarkdownInline(h).replace(/\|/g, "\\|"));
+  lines.push("| " + headers.join(" | ") + " |");
+  lines.push("| " + headers.map(() => "---").join(" | ") + " |");
+
+  for (const row of data.rows) {
+    const cells = row.map(c => htmlToMarkdownInline(c).replace(/\|/g, "\\|"));
+    lines.push("| " + cells.join(" | ") + " |");
+  }
+
+  return lines.join("\n");
+}
+
+// ─── Parse Markdown → Document ───────────────────────────────────────
+
+export function parseMarkdown(md: string): Document {
+  if (!md || !md.trim()) {
+    return { blocks: [createBlock("paragraph")] };
+  }
+
+  const blocks: Block[] = [];
+  const lines = md.split("\n");
+  let i = 0;
+
+  while (i < lines.length) {
+    const trimmed = lines[i].trim();
+
+    if (!trimmed) { i++; continue; }
+
+    // Heading
+    const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      blocks.push(createBlock(`h${level}` as BlockType, markdownInlineToHtml(headingMatch[2])));
+      i++;
+      continue;
+    }
+
+    // Unordered list
+    if (/^[-*+]\s/.test(trimmed)) {
+      while (i < lines.length && /^[-*+]\s/.test(lines[i].trim())) {
+        const content = lines[i].trim().replace(/^[-*+]\s+/, "");
+        blocks.push(createBlock("ul-item", markdownInlineToHtml(content)));
+        i++;
+      }
+      continue;
+    }
+
+    // Ordered list
+    if (/^\d+\.\s/.test(trimmed)) {
+      while (i < lines.length && /^\d+\.\s/.test(lines[i].trim())) {
+        const content = lines[i].trim().replace(/^\d+\.\s+/, "");
+        blocks.push(createBlock("ol-item", markdownInlineToHtml(content)));
+        i++;
+      }
+      continue;
+    }
+
+    // GFM table
+    if (trimmed.startsWith("|") && i + 1 < lines.length &&
+        /^\|[\s\-:|]+\|$/.test(lines[i + 1].trim())) {
+      const headerCells = trimmed.split("|").slice(1, -1).map(c => markdownInlineToHtml(c.trim()));
+      i += 2;
+
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) {
+        const cells = lines[i].trim().split("|").slice(1, -1).map(c => markdownInlineToHtml(c.trim()));
+        if (cells.length > 0) rows.push(cells);
+        i++;
+      }
+
+      // Check if previous block is a bold-only paragraph (table title)
+      let title: string | undefined;
+      if (blocks.length > 0) {
+        const prev = blocks[blocks.length - 1];
+        if (prev.type === "paragraph") {
+          const m = prev.content.match(/^<strong>(.+)<\/strong>$/);
+          if (m) {
+            title = m[1];
+            blocks.pop();
+          }
+        }
+      }
+
+      const data: TableData = { headers: headerCells, rows };
+      if (title) data.title = title;
+      blocks.push({ id: generateId(), type: "table", content: "", data });
+      continue;
+    }
+
+    // Image
+    const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    if (imgMatch) {
+      const data: ImageData = { src: imgMatch[2], alt: imgMatch[1], align: "center" };
+      blocks.push({ id: generateId(), type: "image", content: "", data });
+      i++;
+      continue;
+    }
+
+    // Paragraph
+    blocks.push(createBlock("paragraph", markdownInlineToHtml(trimmed)));
+    i++;
+  }
+
+  if (blocks.length === 0) {
+    blocks.push(createBlock("paragraph"));
+  }
+
+  return { blocks };
+}
+
+function markdownInlineToHtml(md: string): string {
+  let html = md;
+  html = html.replace(/\*\*\*(.+?)\*\*\*/g, "<strong><em>$1</em></strong>");
+  html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  html = html.replace(/\*(.+?)\*/g, "<em>$1</em>");
+  html = html.replace(/~~(.+?)~~/g, "<s>$1</s>");
+  return html;
+}
+
 // ─── Helpers ─────────────────────────────────────────────────────────
 
 export function createBlock(type: BlockType, content = ""): Block {
   return { id: generateId(), type, content };
+}
+
+export function cloneDocument(doc: Document): Document {
+  return JSON.parse(JSON.stringify(doc));
 }

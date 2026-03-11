@@ -25,6 +25,12 @@
       cursor: pointer;
     }
     .actions button:hover { background: #f0f0f0; }
+    #save-status {
+      font-size: 13px;
+      color: #888;
+      align-self: center;
+    }
+    #save-status.saved { color: #3a3; }
     #output {
       margin-top: 16px;
       padding: 12px;
@@ -46,9 +52,11 @@
   <div id="editor"></div>
 
   <div class="actions">
+    <button id="save-now">Save Now</button>
     <button id="get-html">Get HTML</button>
-    <button id="set-sample">Load Sample Content</button>
+    <button id="set-sample">Load Sample</button>
     <button id="clear">Clear</button>
+    <span id="save-status"></span>
   </div>
 
   <pre id="output"></pre>
@@ -80,11 +88,24 @@
       <p>Images can be aligned left, center, or right with text wrapping.</p>
     `.trim();
 
+    const statusEl = document.getElementById('save-status');
+
     const writer = new OrionWriter(document.getElementById('editor'), {
       content: sampleContent,
+      autoSaveInterval: 10000,
       onChange: (html) => {
-        console.log('Content changed:', html.length, 'chars');
+        statusEl.textContent = 'Unsaved changes';
+        statusEl.className = '';
       },
+      onSave: (html) => {
+        statusEl.textContent = 'Saved \u2713';
+        statusEl.className = 'saved';
+        console.log('Saved:', html.length, 'chars');
+      },
+    });
+
+    document.getElementById('save-now').addEventListener('click', () => {
+      writer.save();
     });
 
     document.getElementById('get-html').addEventListener('click', () => {

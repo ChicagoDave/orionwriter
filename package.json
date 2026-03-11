@@ -15,13 +15,20 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "node build.mjs",
     "test": "vitest run",
-    "dev": "node build.mjs --watch"
+    "dev": "node build.mjs --watch",
+    "stage": "node stage-publish.mjs",
+    "release": "node stage-publish.mjs && npx tsf publish",
+    "release:dry": "node stage-publish.mjs && npx tsf publish --dry-run"
   },
   "devDependencies": {
     "esbuild": "^0.24.0",
+    "tsf": "file:../tsf",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0",
     "jsdom": "^25.0.0"

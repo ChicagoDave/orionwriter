@@ -1,0 +1,10 @@
+{
+  "projects": ["tsconfig.json"],
+  "targets": {
+    "publish": {
+      "condition": "publish",
+      "outDir": "dist",
+      "declarations": true
+    }
+  }
+}
